@@ -1,0 +1,3371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사다리타기 - 인터랙티브 사다리 게임</title>
+  <style>
+    /* ============================================================
+     * 디자인 토큰 및 기본 스타일 (외부 CDN 없이 오프라인 완벽 지원)
+     * ============================================================ */
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --primary: #03c75a; /* 네이버 그린 감성 */
+      --primary-hover: #02b350;
+      --primary-soft: #ecfdf5;
+      --indigo: #4f46e5;
+      --indigo-hover: #4338ca;
+      --indigo-soft: #eef2ff;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-hover: #be123c;
+      --rose-soft: #fff1f2;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ============================================================
+     * 헤더
+     * ============================================================ */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #03c75a, #00a870);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(3, 199, 90, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+
+    .count-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: var(--radius-md);
+    }
+
+    .count-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .stepper-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .count-value {
+      min-width: 48px;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ============================================================
+     * 공용 버튼 & 카드
+     * ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: transform 0.12s, background 0.15s, box-shadow 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #03c75a, #02b350);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(3, 199, 90, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #02b350, #009c46);
+    }
+
+    .btn-indigo {
+      background: var(--indigo);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.22);
+    }
+    .btn-indigo:hover:not(:disabled) {
+      background: var(--indigo-hover);
+    }
+
+    .btn-soft-indigo {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid #c7d2fe;
+    }
+    .btn-soft-indigo:hover:not(:disabled) {
+      background: #e0e7ff;
+    }
+
+    .btn-neutral {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border);
+    }
+    .btn-neutral:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: #334155;
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-outline-danger {
+      background: #fff;
+      color: var(--rose);
+      border: 1px solid #fecdd3;
+    }
+    .btn-outline-danger:hover:not(:disabled) {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+    }
+
+    .btn-danger {
+      background: var(--rose);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.24);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--rose-hover);
+    }
+
+    .btn-dark {
+      background: #1e293b;
+      color: #fff;
+    }
+    .btn-dark:hover:not(:disabled) {
+      background: #0f172a;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .main {
+      flex: 1;
+      max-width: 1160px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 16px 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .two-col-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .input-text {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.86rem;
+      color: var(--text-main);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-text:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    /* ============================================================
+     * 프리셋 패널
+     * ============================================================ */
+    .preset-panel {
+      border-color: #c7d2fe;
+      background: #fafbff;
+    }
+
+    .preset-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-form .input-text {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .preset-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: #fff;
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preset-item:hover {
+      border-color: #a5b4fc;
+      background: var(--indigo-soft);
+    }
+
+    .preset-load-btn {
+      flex: 1;
+      text-align: left;
+      min-width: 0;
+    }
+
+    .preset-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preset-meta {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .icon-del-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .icon-del-btn:hover {
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+
+    .preset-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-edit-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .icon-edit-btn:hover {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .icon-save-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      background: var(--indigo);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .icon-save-btn:hover {
+      background: var(--indigo-hover);
+    }
+
+    .preset-rename-input {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 8px;
+      border: 1.5px solid var(--indigo);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    /* ============================================================
+     * 이름 도형 보관함
+     * ============================================================ */
+    .namebox-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .namebox-tray {
+      min-height: 52px;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1.5px dashed var(--border-strong);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .name-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: #fff;
+      border: 1.5px solid #c7d2fe;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s, opacity 0.15s;
+    }
+
+    .name-chip:hover {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      transform: translateY(-1px);
+    }
+
+    .name-chip:active {
+      cursor: grabbing;
+    }
+
+    .name-chip.dragging {
+      opacity: 0.45;
+    }
+
+    .name-chip-del {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      line-height: 1;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .name-chip-del:hover {
+      background: var(--rose);
+      color: #fff;
+    }
+
+    .card-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .name-preset-panel {
+      margin-bottom: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: #f5f7ff;
+      border: 1px solid #c7d2fe;
+    }
+
+    .name-preset-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .name-preset-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--indigo);
+    }
+
+    .name-preset-form {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .name-preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .name-preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: #fff;
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .name-preset-item:hover {
+      border-color: #a5b4fc;
+      background: var(--indigo-soft);
+    }
+
+    .subbar-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* ============================================================
+     * 통합 결과 모드 설정 패널 (초기화 / 팀전 VS / 꽝·당첨)
+     * ============================================================ */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mode-tab {
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .mode-tab:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .mode-tab.active-basic {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: #047857;
+    }
+
+    .mode-tab.active-team {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #1d4ed8;
+    }
+
+    .mode-tab.active-winlose {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: #b45309;
+    }
+
+    .mode-subbar {
+      min-height: 52px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    .subbar-basic {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+    }
+
+    .subbar-team {
+      background: var(--blue-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .subbar-winlose {
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .inline-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inline-stepper-box {
+      display: inline-flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .inline-stepper-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .inline-stepper-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+
+    .inline-num-input {
+      width: 40px;
+      text-align: center;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      background: transparent;
+    }
+
+    .inline-num-input:focus {
+      outline: none;
+    }
+
+    /* ============================================================
+     * 메인 사다리 보드
+     * ============================================================ */
+    .board-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .board-controls-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 커튼 토글 스위치 */
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: background 0.2s;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch input:checked + .toggle-track {
+      background: var(--primary);
+    }
+
+    .toggle-switch input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(16px);
+    }
+
+    /* 가로 스크롤 컨테이너 */
+    .board-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .board-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .board-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .board-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    .board-inner {
+      width: 100%;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .board-row {
+      display: grid;
+      gap: 0; /* 캔버스 세로선과 100% 정확한 중앙 정렬 유지 */
+    }
+
+    .slot-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+      min-width: 0;
+    }
+
+    .slot-input {
+      width: 100%;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.12s;
+    }
+
+    .slot-input:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .slot-input.drop-target {
+      border-color: var(--indigo) !important;
+      background: var(--indigo-soft) !important;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28) !important;
+      transform: scale(1.03);
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+      transition: transform 0.12s, opacity 0.15s, box-shadow 0.15s;
+    }
+
+    .play-btn:hover {
+      opacity: 0.92;
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    .play-btn.done {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #cbd5e1;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      margin: 4px 0;
+    }
+
+    #ladderCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-x pan-y;
+    }
+
+    .arrived-badges {
+      min-height: 24px;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .arrived-badge {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 결과 입력칸 모드별 스타일 */
+    .res-win {
+      border-color: #f59e0b !important;
+      background: #fffbeb !important;
+      color: #b45309 !important;
+    }
+
+    .res-lose {
+      border-color: #e2e8f0 !important;
+      background: #f1f5f9 !important;
+      color: #64748b !important;
+    }
+
+    /* ============================================================
+     * 실시간 결과표 & VS 팀전 대진표
+     * ============================================================ */
+    .result-section {
+      border-color: #a7f3d0;
+    }
+
+    .vs-bracket {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .team-card {
+      flex: 1;
+      min-width: 185px;
+      border-radius: var(--radius-md);
+      border: 2px solid;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .team-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .team-count-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .team-members {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .team-member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      animation: popIn 0.25s ease-out;
+    }
+
+    .vs-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+    }
+
+    .vs-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-md);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .result-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .result-card.is-win {
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+
+    .result-player {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result-arrow {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .result-value {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--indigo);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result-card.is-win .result-value {
+      color: #b45309;
+    }
+
+    /* ============================================================
+     * 커스텀 삭제 확인 모달
+     * ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.16s ease-out;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+      padding: 20px 22px;
+      animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .modal-message {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      line-height: 1.55;
+      white-space: pre-line;
+      word-break: keep-all;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .modal-actions .btn {
+      min-width: 76px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ============================================================
+     * 푸터 & 토스트
+     * ============================================================ */
+    .footer {
+      text-align: center;
+      padding: 14px 16px 24px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    #toastContainer {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      color: #fff;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      white-space: nowrap;
+      animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast-info { background: #1e293b; }
+    .toast-success { background: #059669; }
+    .toast-error { background: #e11d48; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 600px) {
+      .brand-sub { display: none; }
+      .header-inner { padding: 10px 12px; }
+      .main { padding: 12px 12px 24px; }
+      .card { padding: 14px; }
+      .btn-text-desktop { display: none; }
+      .btn-text-mobile { display: inline !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!--
+    HTML 자체 저장용 내장 데이터 태그.
+    '현재 정보 포함 HTML 저장' 시 이 태그 안에 최신 상태 JSON이 안전하게 기록됩니다.
+  -->
+  <script id="embedded-ladder-data" type="application/json">{"version":4,"exportedAt":1797920469245,"count":6,"participants":["타이라니드의 노른 엄마 도둑","아버지 이제야 깨달아요","캇캇캇","순애보","버무르","김치엔 라면"],"results":["2팀","2팀","1팀","2팀","1팀","1팀"],"mode":"team","teamCount":2,"winCount":1,"nameBlocks":["캇캇캇","순애보","버무르","김치엔 라면","아버지 이제야 깨달아요","타이라니드의 노른 엄마 도둑"],"presets":[{"id":"p_1797920467412_kx73","name":"칼바람 3vs3","count":6,"participants":["타이라니드의 노른 엄마 도둑","아버지 이제야 깨달아요","캇캇캇","순애보","버무르","김치엔 라면"],"results":["2팀","2팀","1팀","2팀","1팀","1팀"],"mode":"team","teamCount":2,"winCount":1,"updatedAt":1797920467412}],"namePresets":[]}</script>
+
+  <!-- 상단 헤더 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">사다리타기</h1>
+          <p class="brand-sub">초기화 · 팀전(VS) · 꽝/당첨 · HTML 자체 저장</p>
+        </div>
+      </div>
+
+      <div class="count-stepper">
+        <span class="count-label">인원</span>
+        <button id="btnCountDec" type="button" class="stepper-btn" aria-label="인원 줄이기">−</button>
+        <span id="playerCountDisplay" class="count-value">6명</span>
+        <button id="btnCountInc" type="button" class="stepper-btn" aria-label="인원 늘리기">+</button>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnTogglePreset" type="button" class="btn btn-neutral">
+          <span>📁 최종 프리셋</span>
+          <span id="presetCountBadge" class="badge">1</span>
+        </button>
+        <button id="btnExportHtml" type="button" class="btn btn-indigo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="btn-text-desktop">현재 정보 포함 HTML 저장</span>
+          <span class="btn-text-mobile" style="display:none;">HTML 저장</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- 최종 프리셋 저장/불러오기 패널 (초기 로드 시 접힘) -->
+    <section id="presetPanel" class="card preset-panel hidden">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">📁 최종 프리셋 저장 및 불러오기</h2>
+          <p class="card-hint">현재 인원, 참가자 이름, 결과, 모드 설정을 최종 프리셋으로 저장하고 언제든 불러올 수 있습니다.</p>
+        </div>
+        <button id="btnClosePreset" type="button" class="icon-del-btn" aria-label="최종 프리셋 닫기">✕</button>
+      </div>
+
+      <div class="preset-form">
+        <input id="inputPresetName" type="text" class="input-text" maxlength="40" placeholder="최종 프리셋 이름 입력 (예: 점심 커피 내기, 3팀 볼링)">
+        <button id="btnSavePreset" type="button" class="btn btn-dark">현재 설정 저장</button>
+      </div>
+
+      <div id="presetList" class="preset-list"></div>
+    </section>
+
+    <!-- 상단 2열: 이름 도형 보관함 + 통합 결과 모드 설정 -->
+    <div class="two-col-grid">
+      <!-- 1) 이름 도형 보관함 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span>🟦 이름 도형 보관함</span>
+            <span id="nameBlockCountBadge" class="badge">6</span>
+          </h2>
+          <div class="card-header-actions">
+            <button id="btnToggleNamePreset" type="button" class="btn btn-sm btn-neutral">
+              <span>📁 이름 프리셋</span>
+              <span id="namePresetCountBadge" class="badge">0</span>
+            </button>
+            <button id="btnFillRandomBlocks" type="button" class="btn btn-sm btn-outline">🎲 보관함 랜덤 채우기</button>
+            <button id="btnClearNameBlocks" type="button" class="btn btn-sm btn-outline-danger">🗑️ 모두 비우기</button>
+          </div>
+        </div>
+
+        <!-- 이름 프리셋 패널 (초기 로드 시 접힘) -->
+        <div id="namePresetPanel" class="name-preset-panel hidden">
+          <div class="name-preset-head">
+            <div>
+              <div class="name-preset-title">📁 이름 프리셋</div>
+              <p class="card-hint">현재 보관함의 이름 도형 목록을 저장하고 불러옵니다.</p>
+            </div>
+            <button id="btnCloseNamePreset" type="button" class="icon-del-btn" aria-label="이름 프리셋 닫기">✕</button>
+          </div>
+          <div class="name-preset-form">
+            <input id="inputNamePresetName" type="text" class="input-text" maxlength="30" placeholder="이름 프리셋 이름 입력 (예: 칼바람 멤버, 동아리 팀원)">
+            <button id="btnSaveNamePreset" type="button" class="btn btn-sm btn-dark">목록 저장</button>
+          </div>
+          <div id="namePresetList" class="name-preset-list"></div>
+        </div>
+
+        <div class="namebox-form">
+          <input id="inputNewNameBlock" type="text" class="input-text" maxlength="16" placeholder="이름 입력 후 Enter (드래그 또는 클릭해 채우기)">
+          <button id="btnAddNameBlock" type="button" class="btn btn-indigo">추가</button>
+        </div>
+
+        <div id="nameBlockList" class="namebox-tray"></div>
+      </section>
+
+      <!-- 2) 통합 결과 모드 설정 (한 박스 안에 3가지 모드 + 하위 옵션) -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎛️ 결과 모드 설정</h2>
+          <span class="card-hint">모드를 선택하면 하단 결과 칸이 즉시 구성됩니다</span>
+        </div>
+
+        <div class="mode-tabs">
+          <button id="btnModeBasic" type="button" class="mode-tab">초기화</button>
+          <button id="btnModeTeam" type="button" class="mode-tab">⚔️ 팀전 (VS)</button>
+          <button id="btnModeWinLose" type="button" class="mode-tab">🎯 꽝 / 당첨</button>
+        </div>
+
+        <!-- 모드별 하위 컨트롤 (같은 카드 내부) -->
+        <div id="subBarBasic" class="mode-subbar subbar-basic hidden">
+          <span>참가자·결과 칸을 비우거나 하단에 원하는 항목을 자유롭게 입력하세요.</span>
+          <div class="subbar-actions">
+            <button id="btnClearParticipants" type="button" class="btn btn-sm btn-outline">🧹 참가자 비우기</button>
+            <button id="btnClearResults" type="button" class="btn btn-sm btn-outline">결과 비우기</button>
+          </div>
+        </div>
+
+        <div id="subBarTeam" class="mode-subbar subbar-team hidden">
+          <div class="inline-stepper">
+            <strong>팀 수</strong>
+            <div class="inline-stepper-box">
+              <button id="btnTeamDec" type="button" class="inline-stepper-btn" aria-label="팀 수 줄이기">−</button>
+              <input id="inputTeamCount" type="number" class="inline-num-input" min="2" max="6" value="2">
+              <button id="btnTeamInc" type="button" class="inline-stepper-btn" aria-label="팀 수 늘리기">+</button>
+            </div>
+            <span>팀</span>
+          </div>
+          <button id="btnReshuffleTeam" type="button" class="btn btn-sm btn-outline">🔀 팀 다시 섞기</button>
+        </div>
+
+        <div id="subBarWinLose" class="mode-subbar subbar-winlose hidden">
+          <div class="inline-stepper">
+            <strong>당첨 개수</strong>
+            <div class="inline-stepper-box">
+              <button id="btnWinDec" type="button" class="inline-stepper-btn" aria-label="당첨 개수 줄이기">−</button>
+              <input id="inputWinCount" type="number" class="inline-num-input" min="1" max="5" value="1">
+              <button id="btnWinInc" type="button" class="inline-stepper-btn" aria-label="당첨 개수 늘리기">+</button>
+            </div>
+            <span>개</span>
+          </div>
+          <button id="btnReshuffleWinLose" type="button" class="btn btn-sm btn-outline">🔀 다시 섞기</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 메인 사다리 보드 -->
+    <section class="card">
+      <div class="board-controls">
+        <div class="board-controls-left">
+          <button id="btnGenerateLadder" type="button" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>사다리 생성 (새로 섞기)</span>
+          </button>
+
+          <button id="btnShowAll" type="button" class="btn btn-soft-indigo">📋 전체 결과 보기</button>
+          <button id="btnResetPaths" type="button" class="btn btn-neutral">↺ 경로 초기화</button>
+        </div>
+
+        <label class="toggle-label">
+          <span>🙈 중간 가리기</span>
+          <span class="toggle-switch">
+            <input id="toggleCurtain" type="checkbox">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="board-scroll">
+        <div id="boardInner" class="board-inner">
+          <div id="topRow" class="board-row"></div>
+          <div class="canvas-wrap">
+            <canvas id="ladderCanvas"></canvas>
+          </div>
+          <div id="bottomRow" class="board-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 실시간 결과표 & VS 팀전 대진표 -->
+    <section id="resultSection" class="card result-section hidden">
+      <div class="card-header">
+        <h2 id="resultSectionTitle" class="card-title">🏆 실시간 결과</h2>
+        <div class="card-header-actions">
+          <button id="btnCopyResults" type="button" class="btn btn-sm btn-soft-indigo">📋 결과 복사</button>
+          <button id="btnHideResults" type="button" class="btn btn-sm btn-neutral">접기</button>
+        </div>
+      </div>
+
+      <!-- 결과에 '1팀', '2팀' 등이 포함되어 있으면 자동 표시되는 VS 대진표 -->
+      <div id="vsBracket" class="vs-bracket hidden"></div>
+
+      <!-- 개별 참가자 -> 결과 매칭 카드 -->
+      <div id="resultGrid" class="result-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    모든 설정과 이름 도형은 브라우저 및 다운로드한 HTML 파일 내부에 안전하게 저장됩니다. (오프라인 실행 지원)
+  </footer>
+
+  <!-- 커스텀 삭제 확인 모달 -->
+  <div id="confirmModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
+    <div class="modal-box">
+      <h3 id="confirmModalTitle" class="modal-title">🗑️ 삭제 확인</h3>
+      <p id="confirmModalMessage" class="modal-message"></p>
+      <div class="modal-actions">
+        <button id="btnConfirmNo" type="button" class="btn btn-neutral">아니오</button>
+        <button id="btnConfirmYes" type="button" class="btn btn-danger">예</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+       * 상수 및 테마 정의
+       * ============================================================ */
+      const MIN_PLAYERS = 2;
+      const MAX_PLAYERS = 12;
+      const LADDER_ROWS = 14;
+      const STORAGE_KEY = 'ladder_game_offline_v4';
+
+      const PLAYER_COLORS = [
+        '#ef4444', '#2563eb', '#059669', '#d97706',
+        '#7c3aed', '#db2777', '#0891b2', '#ea580c',
+        '#0d9488', '#4f46e5', '#65a30d', '#e11d48'
+      ];
+
+      const TEAM_THEMES = [
+        { border: '#3b82f6', bg: '#eff6ff', text: '#1d4ed8', pill: '#dbeafe', dot: '🔵' },
+        { border: '#ef4444', bg: '#fef2f2', text: '#b91c1c', pill: '#fee2e2', dot: '🔴' },
+        { border: '#10b981', bg: '#ecfdf5', text: '#047857', pill: '#d1fae5', dot: '🟢' },
+        { border: '#8b5cf6', bg: '#f5f3ff', text: '#6d28d9', pill: '#ede9fe', dot: '🟣' },
+        { border: '#f97316', bg: '#fff7ed', text: '#c2410c', pill: '#ffedd5', dot: '🟠' },
+        { border: '#06b6d4', bg: '#ecfeff', text: '#0e7490', pill: '#cffafe', dot: '🩵' },
+        { border: '#ec4899', bg: '#fdf2f8', text: '#be185d', pill: '#fce7f3', dot: '🩷' },
+        { border: '#eab308', bg: '#fefce8', text: '#a16207', pill: '#fef9c3', dot: '🟡' }
+      ];
+
+      /* ============================================================
+       * 애플리케이션 상태
+       * ============================================================ */
+      const state = {
+        count: 4,
+        participants: ['참가자 1', '참가자 2', '참가자 3', '참가자 4'],
+        results: ['', '', '', ''],
+        mode: 'basic', // 'basic' | 'team' | 'winlose'
+        teamCount: 2,
+        winCount: 1,
+        nameBlocks: [],
+        presets: [],
+        namePresets: [],
+        exportedAt: 0,
+
+        // 런타임 사다리 상태
+        rungs: [], // { col: number, row: number }[]
+        curtainMode: false,
+        completedPaths: {}, // { [startCol]: { endCol, color, points } }
+        activeAnims: {}, // { [startCol]: { startCol, endCol, color, points, totalLen, currentLen } }
+        highlightCol: null,
+        rafId: null,
+        lastFrameTime: 0,
+        lastFocusedParticipantIdx: null,
+        editingPresetId: null,
+        editingNamePresetId: null
+      };
+
+      /* ============================================================
+       * DOM 참조
+       * ============================================================ */
+      const els = {
+        embeddedScript: document.getElementById('embedded-ladder-data'),
+        btnCountDec: document.getElementById('btnCountDec'),
+        btnCountInc: document.getElementById('btnCountInc'),
+        playerCountDisplay: document.getElementById('playerCountDisplay'),
+        btnTogglePreset: document.getElementById('btnTogglePreset'),
+        btnClosePreset: document.getElementById('btnClosePreset'),
+        presetPanel: document.getElementById('presetPanel'),
+        presetCountBadge: document.getElementById('presetCountBadge'),
+        inputPresetName: document.getElementById('inputPresetName'),
+        btnSavePreset: document.getElementById('btnSavePreset'),
+        presetList: document.getElementById('presetList'),
+        btnExportHtml: document.getElementById('btnExportHtml'),
+
+        // 이름 도형 보관함
+        inputNewNameBlock: document.getElementById('inputNewNameBlock'),
+        btnAddNameBlock: document.getElementById('btnAddNameBlock'),
+        btnFillRandomBlocks: document.getElementById('btnFillRandomBlocks'),
+        btnClearNameBlocks: document.getElementById('btnClearNameBlocks'),
+        nameBlockList: document.getElementById('nameBlockList'),
+        nameBlockCountBadge: document.getElementById('nameBlockCountBadge'),
+
+        // 이름 프리셋
+        btnToggleNamePreset: document.getElementById('btnToggleNamePreset'),
+        btnCloseNamePreset: document.getElementById('btnCloseNamePreset'),
+        namePresetPanel: document.getElementById('namePresetPanel'),
+        namePresetCountBadge: document.getElementById('namePresetCountBadge'),
+        inputNamePresetName: document.getElementById('inputNamePresetName'),
+        btnSaveNamePreset: document.getElementById('btnSaveNamePreset'),
+        namePresetList: document.getElementById('namePresetList'),
+
+        // 통합 결과 모드
+        btnModeBasic: document.getElementById('btnModeBasic'),
+        btnModeTeam: document.getElementById('btnModeTeam'),
+        btnModeWinLose: document.getElementById('btnModeWinLose'),
+        subBarBasic: document.getElementById('subBarBasic'),
+        subBarTeam: document.getElementById('subBarTeam'),
+        subBarWinLose: document.getElementById('subBarWinLose'),
+        btnClearResults: document.getElementById('btnClearResults'),
+        btnTeamDec: document.getElementById('btnTeamDec'),
+        btnTeamInc: document.getElementById('btnTeamInc'),
+        inputTeamCount: document.getElementById('inputTeamCount'),
+        btnReshuffleTeam: document.getElementById('btnReshuffleTeam'),
+        btnWinDec: document.getElementById('btnWinDec'),
+        btnWinInc: document.getElementById('btnWinInc'),
+        inputWinCount: document.getElementById('inputWinCount'),
+        btnReshuffleWinLose: document.getElementById('btnReshuffleWinLose'),
+
+        // 사다리 보드
+        btnGenerateLadder: document.getElementById('btnGenerateLadder'),
+        btnShowAll: document.getElementById('btnShowAll'),
+        btnResetPaths: document.getElementById('btnResetPaths'),
+        btnClearParticipants: document.getElementById('btnClearParticipants'),
+        toggleCurtain: document.getElementById('toggleCurtain'),
+        boardInner: document.getElementById('boardInner'),
+        topRow: document.getElementById('topRow'),
+        bottomRow: document.getElementById('bottomRow'),
+        canvas: document.getElementById('ladderCanvas'),
+
+        // 결과표 & VS 대진표
+        resultSection: document.getElementById('resultSection'),
+        resultSectionTitle: document.getElementById('resultSectionTitle'),
+        btnCopyResults: document.getElementById('btnCopyResults'),
+        btnHideResults: document.getElementById('btnHideResults'),
+        vsBracket: document.getElementById('vsBracket'),
+        resultGrid: document.getElementById('resultGrid'),
+
+        // 커스텀 삭제 확인 모달
+        confirmModalBackdrop: document.getElementById('confirmModalBackdrop'),
+        confirmModalMessage: document.getElementById('confirmModalMessage'),
+        btnConfirmNo: document.getElementById('btnConfirmNo'),
+        btnConfirmYes: document.getElementById('btnConfirmYes'),
+
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      const ctx = els.canvas.getContext('2d');
+
+      /* ============================================================
+       * 1. 유틸리티 함수 및 커스텀 확인 모달
+       * ============================================================ */
+      let toastTimer = null;
+      function showToast(msg, type = 'info') {
+        if (toastTimer) clearTimeout(toastTimer);
+        els.toastContainer.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = `toast toast-${type}`;
+        div.textContent = msg;
+        els.toastContainer.appendChild(div);
+        toastTimer = setTimeout(() => {
+          els.toastContainer.innerHTML = '';
+        }, 2300);
+      }
+
+      let pendingConfirmCallback = null;
+
+      /**
+       * 커스텀 삭제 확인 모달 열기
+       * - 실수 방지를 위해 열릴 때 '아니오' 버튼에 포커스
+       */
+      function openConfirmModal(message, onConfirm) {
+        pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+        els.confirmModalMessage.textContent = message;
+        els.confirmModalBackdrop.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          els.btnConfirmNo.focus();
+        });
+      }
+
+      /**
+       * 커스텀 삭제 확인 모달 닫기
+       */
+      function closeConfirmModal() {
+        pendingConfirmCallback = null;
+        els.confirmModalBackdrop.classList.add('hidden');
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function parseTeamNumber(text) {
+        const m = String(text || '').trim().match(/^(\d+)팀$/);
+        return m ? Number(m[1]) : null;
+      }
+
+      function getTeamTheme(teamNum) {
+        return TEAM_THEMES[(teamNum - 1) % TEAM_THEMES.length];
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      /* ============================================================
+       * 2. 영구 저장 & HTML 자체 저장 (버그 완전 제거)
+       * ============================================================ */
+      function buildExportPayload(exportedAt) {
+        return {
+          version: 4,
+          exportedAt: exportedAt || Date.now(),
+          count: state.count,
+          participants: state.participants.slice(0, state.count),
+          results: state.results.slice(0, state.count),
+          mode: state.mode,
+          teamCount: state.teamCount,
+          winCount: state.winCount,
+          nameBlocks: state.nameBlocks.slice(),
+          presets: state.presets.slice(),
+          namePresets: state.namePresets.slice()
+        };
+      }
+
+      function readEmbeddedData() {
+        try {
+          if (!els.embeddedScript) return null;
+          const raw = els.embeddedScript.textContent.trim();
+          if (!raw || raw === '{}') return null;
+          return JSON.parse(raw);
+        } catch (e) {
+          console.warn('내장 데이터 읽기 실패:', e);
+          return null;
+        }
+      }
+
+      function readLocalData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (e) {
+          console.warn('localStorage 읽기 실패:', e);
+          return null;
+        }
+      }
+
+      function saveLocal() {
+        try {
+          state.exportedAt = Math.max(Date.now(), (state.exportedAt || 0) + 1);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildExportPayload(state.exportedAt)));
+        } catch (e) {
+          console.warn('localStorage 저장 실패:', e);
+        }
+      }
+
+      function loadInitialState() {
+        const embedded = readEmbeddedData();
+        const local = readLocalData();
+
+        // 다운로드한 HTML 파일의 exportedAt이 최신이거나 local이 없으면 embedded 우선 복원
+        let primary = null;
+        if (embedded && Number(embedded.exportedAt) > 0 && (!local || Number(embedded.exportedAt) >= Number(local.exportedAt || 0))) {
+          primary = embedded;
+        } else if (local) {
+          primary = local;
+        } else if (embedded) {
+          primary = embedded;
+        }
+
+        if (primary) {
+          state.count = clamp(Number(primary.count) || 4, MIN_PLAYERS, MAX_PLAYERS);
+          state.participants = Array.isArray(primary.participants) ? primary.participants.slice() : [];
+          state.results = Array.isArray(primary.results) ? primary.results.slice() : [];
+          // 이전 버전 호환 ('vanilla' -> 'basic')
+          const rawMode = primary.mode === 'vanilla' ? 'basic' : primary.mode;
+          state.mode = ['basic', 'team', 'winlose'].includes(rawMode) ? rawMode : 'basic';
+          state.teamCount = clamp(Number(primary.teamCount) || 2, 2, state.count);
+          state.winCount = clamp(Number(primary.winCount) || 1, 1, Math.max(1, state.count - 1));
+          state.exportedAt = Number(primary.exportedAt) || 0;
+
+          // primary 기준으로 이름 도형, 최종 프리셋, 이름 프리셋 복원 (삭제/비우기 상태 유지)
+          const rawBlocks = Array.isArray(primary.nameBlocks)
+            ? primary.nameBlocks
+            : (Array.isArray(primary.nameBoxes) ? primary.nameBoxes : []);
+          state.nameBlocks = rawBlocks
+            .filter(item => typeof item === 'string' && item.trim())
+            .map(item => item.trim());
+
+          state.presets = Array.isArray(primary.presets)
+            ? primary.presets.filter(p => p && p.id).slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+            : [];
+
+          state.namePresets = Array.isArray(primary.namePresets)
+            ? primary.namePresets.filter(np => np && np.id && Array.isArray(np.names)).slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+            : [];
+        }
+
+        normalizeArrays();
+      }
+
+      function normalizeArrays() {
+        while (state.participants.length < state.count) {
+          state.participants.push(`참가자 ${state.participants.length + 1}`);
+        }
+        while (state.results.length < state.count) {
+          state.results.push('');
+        }
+        state.teamCount = clamp(state.teamCount, 2, state.count);
+        state.winCount = clamp(state.winCount, 1, Math.max(1, state.count - 1));
+      }
+
+      /**
+       * 현재 상태 전체가 내장된 독립 실행 HTML 파일 다운로드
+       * - 인라인 편집 중이었다면 편집 상태를 정리한 뒤 안전하게 직렬화
+       */
+      function exportSelfContainedHtml() {
+        try {
+          if (state.editingPresetId !== null || state.editingNamePresetId !== null) {
+            state.editingPresetId = null;
+            state.editingNamePresetId = null;
+            renderPresets();
+            renderNamePresets();
+          }
+
+          const now = Math.max(Date.now(), (state.exportedAt || 0) + 1);
+          state.exportedAt = now;
+          const payload = buildExportPayload(now);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+
+          const safeJson = JSON.stringify(payload).replace(/<\/script/gi, '<\\/script');
+          const clone = document.documentElement.cloneNode(true);
+
+          // 복제본 내장 데이터 태그 갱신
+          const cloneScript = clone.querySelector('#embedded-ladder-data');
+          if (cloneScript) {
+            cloneScript.textContent = safeJson;
+          }
+
+          // 복제본의 일시적 토스트, 복사 버튼, 확인 모달 상태 정리 (재오픈 시 깔끔한 초기화 보장)
+          const cloneToast = clone.querySelector('#toastContainer');
+          if (cloneToast) cloneToast.innerHTML = '';
+
+          const cloneCopyBtn = clone.querySelector('#btnCopyResults');
+          if (cloneCopyBtn) cloneCopyBtn.textContent = '📋 결과 복사';
+
+          const cloneModal = clone.querySelector('#confirmModalBackdrop');
+          if (cloneModal) cloneModal.classList.add('hidden');
+
+          const htmlText = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '사다리타기_저장본.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showToast('현재 정보가 포함된 HTML 파일이 저장되었습니다!', 'success');
+        } catch (err) {
+          console.error('HTML 내보내기 오류:', err);
+          showToast('HTML 파일 저장 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      /* ============================================================
+       * 3. 통합 결과 모드 설정 (초기화 / 팀전 VS / 꽝·당첨)
+       * ============================================================ */
+      function renderModePanel() {
+        els.btnModeBasic.className = `mode-tab ${state.mode === 'basic' ? 'active-basic' : ''}`;
+        els.btnModeTeam.className = `mode-tab ${state.mode === 'team' ? 'active-team' : ''}`;
+        els.btnModeWinLose.className = `mode-tab ${state.mode === 'winlose' ? 'active-winlose' : ''}`;
+
+        els.subBarBasic.classList.toggle('hidden', state.mode !== 'basic');
+        els.subBarTeam.classList.toggle('hidden', state.mode !== 'team');
+        els.subBarWinLose.classList.toggle('hidden', state.mode !== 'winlose');
+
+        // 팀전 컨트롤 동기화
+        els.inputTeamCount.max = state.count;
+        els.inputTeamCount.value = state.teamCount;
+        els.btnTeamDec.disabled = state.teamCount <= 2;
+        els.btnTeamInc.disabled = state.teamCount >= state.count;
+
+        // 꽝/당첨 컨트롤 동기화 (1 ~ count - 1)
+        const maxWin = Math.max(1, state.count - 1);
+        els.inputWinCount.max = maxWin;
+        els.inputWinCount.value = state.winCount;
+        els.btnWinDec.disabled = state.winCount <= 1;
+        els.btnWinInc.disabled = state.winCount >= maxWin;
+      }
+
+      function applyTeamResults() {
+        const n = state.count;
+        const t = clamp(state.teamCount, 2, n);
+        state.teamCount = t;
+
+        const base = Math.floor(n / t);
+        const rem = n % t;
+        const list = [];
+
+        for (let teamIdx = 1; teamIdx <= t; teamIdx++) {
+          for (let k = 0; k < base; k++) {
+            list.push(`${teamIdx}팀`);
+          }
+        }
+
+        // 홀수 또는 나누어떨어지지 않는 인원은 서로 다른 팀에 랜덤 배정
+        if (rem > 0) {
+          const teams = Array.from({ length: t }, (_, idx) => idx + 1);
+          const extraTeams = shuffle(teams).slice(0, rem);
+          extraTeams.forEach(teamIdx => list.push(`${teamIdx}팀`));
+        }
+
+        const shuffled = shuffle(list);
+        for (let i = 0; i < n; i++) {
+          state.results[i] = shuffled[i];
+        }
+      }
+
+      function applyWinLoseResults() {
+        const n = state.count;
+        const maxWin = Math.max(1, n - 1);
+        const w = clamp(state.winCount, 1, maxWin);
+        state.winCount = w;
+
+        const list = [];
+        for (let i = 0; i < w; i++) list.push('당첨');
+        for (let i = w; i < n; i++) list.push('꽝');
+
+        const shuffled = shuffle(list);
+        for (let i = 0; i < n; i++) {
+          state.results[i] = shuffled[i];
+        }
+      }
+
+      function switchMode(newMode) {
+        state.mode = newMode;
+        if (newMode === 'team') {
+          applyTeamResults();
+          showToast(`⚔️ ${state.teamCount}팀 대결로 결과가 배치되었습니다!`, 'success');
+        } else if (newMode === 'winlose') {
+          applyWinLoseResults();
+          showToast(`🎯 당첨 ${state.winCount}개 / 꽝 ${state.count - state.winCount}개로 배치되었습니다!`, 'success');
+        } else {
+          showToast('초기화 모드로 전환되었습니다.', 'info');
+        }
+
+        saveLocal();
+        renderModePanel();
+        renderBoardSlots();
+        renderResultsSection();
+      }
+
+      /* ============================================================
+       * 4. 인원수 조절 및 사다리 보드 슬롯 렌더링
+       * ============================================================ */
+      function renderCountControls() {
+        els.playerCountDisplay.textContent = `${state.count}명`;
+        els.btnCountDec.disabled = state.count <= MIN_PLAYERS;
+        els.btnCountInc.disabled = state.count >= MAX_PLAYERS;
+      }
+
+      function setPlayerCount(nextCount) {
+        const clamped = clamp(nextCount, MIN_PLAYERS, MAX_PLAYERS);
+        if (clamped === state.count) return;
+
+        state.count = clamped;
+        normalizeArrays();
+
+        if (state.mode === 'team') {
+          applyTeamResults();
+        } else if (state.mode === 'winlose') {
+          applyWinLoseResults();
+        }
+
+        saveLocal();
+        renderCountControls();
+        renderModePanel();
+        generateLadder(false);
+      }
+
+      function renderBoardSlots() {
+        const n = state.count;
+        els.boardInner.style.minWidth = `max(100%, ${n * 92}px)`;
+        els.topRow.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+        els.bottomRow.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+
+        // 상단 행 (참가자 입력 + 출발 버튼)
+        els.topRow.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const color = PLAYER_COLORS[i % PLAYER_COLORS.length];
+          const isDone = Boolean(state.completedPaths[i]);
+          const isRunning = Boolean(state.activeAnims[i]);
+
+          const cell = document.createElement('div');
+          cell.className = 'slot-cell';
+          cell.innerHTML = `
+            <input type="text" class="slot-input" data-slot-type="participant" data-idx="${i}"
+              value="${escapeHtml(state.participants[i])}" placeholder="참가자 ${i + 1}" maxlength="16" />
+            <button type="button" class="play-btn ${isDone ? 'done' : ''}" data-start-col="${i}"
+              style="background-color:${color};">
+              <span>${isRunning ? '이동중' : (isDone ? '강조' : '출발')}</span>
+              <span>▼</span>
+            </button>
+          `;
+          els.topRow.appendChild(cell);
+        }
+
+        // 하단 행 (도착 배지 + 결과 입력)
+        els.bottomRow.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'slot-cell';
+
+          const arrivedCols = Object.keys(state.completedPaths)
+            .map(Number)
+            .filter(sc => state.completedPaths[sc].endCol === i);
+
+          const badgesHtml = arrivedCols.map(sc => {
+            const c = PLAYER_COLORS[sc % PLAYER_COLORS.length];
+            const pName = escapeHtml((state.participants[sc] || '').trim() || `참가자 ${sc + 1}`);
+            return `<span class="arrived-badge" style="background-color:${c};">${pName}</span>`;
+          }).join('');
+
+          const rawVal = (state.results[i] || '').trim();
+          let extraClass = '';
+          let inlineStyle = '';
+
+          if (state.mode !== 'basic') {
+            const teamNum = parseTeamNumber(rawVal);
+            if (teamNum) {
+              const theme = getTeamTheme(teamNum);
+              inlineStyle = `border-color:${theme.border}; background-color:${theme.bg}; color:${theme.text};`;
+            } else if (rawVal === '당첨') {
+              extraClass = 'res-win';
+            } else if (rawVal === '꽝') {
+              extraClass = 'res-lose';
+            }
+          }
+
+          cell.innerHTML = `
+            <div class="arrived-badges">${badgesHtml}</div>
+            <input type="text" class="slot-input ${extraClass}" data-slot-type="result" data-idx="${i}"
+              value="${escapeHtml(state.results[i])}" placeholder="결과 ${i + 1}" maxlength="18"
+              style="${inlineStyle}" />
+          `;
+          els.bottomRow.appendChild(cell);
+        }
+
+        // 레이아웃 반영 직후 캔버스 크기 동기화
+        syncCanvasSizeAndDraw();
+      }
+
+      /* ============================================================
+       * 5. 사다리 생성 & 고해상도 캔버스 렌더링 (ResizeObserver 적용)
+       * ============================================================ */
+      function stopAllAnimations() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        state.activeAnims = {};
+        state.highlightCol = null;
+      }
+
+      function generateLadder(notify = true) {
+        stopAllAnimations();
+        state.completedPaths = {};
+        state.rungs = [];
+
+        const n = state.count;
+
+        // 1) 층별로 인접 열에 겹치지 않도록 랜덤 가로줄 배치
+        for (let row = 0; row < LADDER_ROWS; row++) {
+          let col = 0;
+          while (col < n - 1) {
+            if (Math.random() < 0.46) {
+              state.rungs.push({ col, row });
+              col += 2;
+            } else {
+              col += 1;
+            }
+          }
+        }
+
+        // 2) 모든 인접 기둥 사이에 최소 2개(가능한 범위 내) 가로줄 보장
+        for (let col = 0; col < n - 1; col++) {
+          let existing = state.rungs.filter(r => r.col === col).length;
+          const targetMin = 2;
+          let attempts = 0;
+          while (existing < targetMin && attempts < 20) {
+            attempts++;
+            const validRows = [];
+            for (let row = 0; row < LADDER_ROWS; row++) {
+              const conflict = state.rungs.some(
+                r => r.row === row && (r.col === col - 1 || r.col === col || r.col === col + 1)
+              );
+              if (!conflict) validRows.push(row);
+            }
+            if (validRows.length === 0) break;
+            const chosenRow = validRows[Math.floor(Math.random() * validRows.length)];
+            state.rungs.push({ col, row: chosenRow });
+            existing++;
+          }
+        }
+
+        renderBoardSlots();
+        renderResultsSection();
+
+        if (notify) {
+          showToast('새로운 사다리가 생성되었습니다!', 'info');
+        }
+      }
+
+      function resetPathsOnly() {
+        stopAllAnimations();
+        state.completedPaths = {};
+        renderBoardSlots();
+        renderResultsSection();
+        showToast('경로가 초기화되었습니다.', 'info');
+      }
+
+      /**
+       * 참가자 이름만 '참가자 1', '참가자 2', ... 로 초기화
+       * - 결과 항목, 모드, 이름 도형 보관함, 프리셋, 현재 사다리 가로줄은 그대로 유지
+       */
+      function clearParticipants() {
+        for (let i = 0; i < state.count; i++) {
+          state.participants[i] = `참가자 ${i + 1}`;
+        }
+        state.lastFocusedParticipantIdx = null;
+        saveLocal();
+        renderBoardSlots();
+        renderResultsSection();
+        showToast('참가자 이름을 초기 상태(참가자 1~N)로 비웠습니다.', 'info');
+      }
+
+      function tracePath(startCol, width, height) {
+        const n = state.count;
+        const padY = 18;
+        const usableH = Math.max(10, height - padY * 2);
+        const rowStep = usableH / (LADDER_ROWS + 1);
+        const getColX = (c) => (c + 0.5) * (width / n);
+        const getRowY = (r) => padY + (r + 1) * rowStep;
+
+        let curCol = startCol;
+        const points = [{ x: getColX(curCol), y: 0 }];
+
+        for (let row = 0; row < LADDER_ROWS; row++) {
+          const y = getRowY(row);
+          const rightRung = state.rungs.find(r => r.row === row && r.col === curCol);
+          const leftRung = state.rungs.find(r => r.row === row && r.col === curCol - 1);
+
+          if (rightRung) {
+            points.push({ x: getColX(curCol), y });
+            curCol += 1;
+            points.push({ x: getColX(curCol), y });
+          } else if (leftRung) {
+            points.push({ x: getColX(curCol), y });
+            curCol -= 1;
+            points.push({ x: getColX(curCol), y });
+          }
+        }
+
+        points.push({ x: getColX(curCol), y: height });
+        return { endCol: curCol, points };
+      }
+
+      function calcPathLength(points) {
+        let len = 0;
+        for (let i = 1; i < points.length; i++) {
+          len += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+        }
+        return len;
+      }
+
+      function syncCanvasSizeAndDraw() {
+        const rect = els.canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+
+        if (els.canvas.width !== targetW || els.canvas.height !== targetH) {
+          els.canvas.width = targetW;
+          els.canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 완료된 경로 및 진행 중 애니메이션 좌표 재계산
+        Object.keys(state.completedPaths).forEach(k => {
+          const sc = Number(k);
+          const traced = tracePath(sc, rect.width, rect.height);
+          state.completedPaths[sc].points = traced.points;
+          state.completedPaths[sc].endCol = traced.endCol;
+        });
+
+        Object.keys(state.activeAnims).forEach(k => {
+          const sc = Number(k);
+          const anim = state.activeAnims[sc];
+          const ratio = anim.totalLen > 0 ? anim.currentLen / anim.totalLen : 0;
+          const traced = tracePath(sc, rect.width, rect.height);
+          anim.points = traced.points;
+          anim.endCol = traced.endCol;
+          anim.totalLen = calcPathLength(traced.points);
+          anim.currentLen = anim.totalLen * ratio;
+        });
+
+        drawCanvas();
+      }
+
+      function drawCanvas() {
+        const width = els.canvas.clientWidth;
+        const height = els.canvas.clientHeight;
+        if (width <= 0 || height <= 0) return;
+
+        ctx.clearRect(0, 0, width, height);
+
+        const n = state.count;
+        const padY = 18;
+        const usableH = Math.max(10, height - padY * 2);
+        const rowStep = usableH / (LADDER_ROWS + 1);
+        const getColX = (c) => (c + 0.5) * (width / n);
+        const getRowY = (r) => padY + (r + 1) * rowStep;
+
+        // 1) 세로 기둥
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        for (let c = 0; c < n; c++) {
+          const x = getColX(c);
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+
+        // 2) 가로줄
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        state.rungs.forEach(r => {
+          const x1 = getColX(r.col);
+          const x2 = getColX(r.col + 1);
+          const y = getRowY(r.row);
+          ctx.beginPath();
+          ctx.moveTo(x1, y);
+          ctx.lineTo(x2, y);
+          ctx.stroke();
+        });
+
+        // 3) 완료된 경로 (강조된 경로는 더 선명하고 굵게)
+        Object.keys(state.completedPaths).forEach(k => {
+          const sc = Number(k);
+          const item = state.completedPaths[sc];
+          const isHighlighted = state.highlightCol === sc;
+          const alpha = state.highlightCol !== null ? (isHighlighted ? 1 : 0.25) : 0.85;
+          drawFullPath(item.points, item.color, isHighlighted ? 7 : 5, alpha);
+        });
+
+        // 4) 진행 중인 애니메이션 경로들
+        Object.keys(state.activeAnims).forEach(k => {
+          const anim = state.activeAnims[k];
+          drawPartialPath(anim.points, anim.currentLen, anim.color, 6.5);
+        });
+
+        // 5) 중간 가리기 (커튼 모드)
+        if (state.curtainMode) {
+          const topY = height * 0.14;
+          const boxH = height * 0.72;
+          ctx.save();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(8, topY, width - 16, boxH, 14);
+          } else {
+            ctx.rect(8, topY, width - 16, boxH);
+          }
+          ctx.fill();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([7, 6]);
+          ctx.stroke();
+
+          ctx.fillStyle = '#334155';
+          ctx.font = 'bold 15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🙈 중간 가리기 (커튼 모드)', width / 2, height / 2);
+          ctx.restore();
+        }
+      }
+
+      function drawFullPath(points, color, lineWidth, alpha) {
+        if (!points || points.length < 2) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPartialPath(points, targetLen, color, lineWidth) {
+        if (!points || points.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+
+        let rem = targetLen;
+        let headX = points[0].x;
+        let headY = points[0].y;
+
+        for (let i = 1; i < points.length; i++) {
+          const dx = points[i].x - points[i - 1].x;
+          const dy = points[i].y - points[i - 1].y;
+          const seg = Math.hypot(dx, dy);
+
+          if (rem >= seg) {
+            ctx.lineTo(points[i].x, points[i].y);
+            headX = points[i].x;
+            headY = points[i].y;
+            rem -= seg;
+          } else {
+            const ratio = seg > 0 ? rem / seg : 0;
+            headX = points[i - 1].x + dx * ratio;
+            headY = points[i - 1].y + dy * ratio;
+            ctx.lineTo(headX, headY);
+            break;
+          }
+        }
+        ctx.stroke();
+
+        // 선두 포인트 마커
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(headX, headY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function startAnimationLoop() {
+        if (state.rafId) return;
+        state.lastFrameTime = performance.now();
+
+        function tick(now) {
+          const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+          state.lastFrameTime = now;
+
+          const activeKeys = Object.keys(state.activeAnims);
+          if (activeKeys.length === 0) {
+            state.rafId = null;
+            drawCanvas();
+            return;
+          }
+
+          let anyFinished = false;
+          let lastFinishedToast = null;
+
+          activeKeys.forEach(k => {
+            const sc = Number(k);
+            const anim = state.activeAnims[sc];
+            const speed = Math.max(420, anim.totalLen / 1.15);
+            anim.currentLen += speed * dt;
+
+            if (anim.currentLen >= anim.totalLen) {
+              state.completedPaths[sc] = {
+                endCol: anim.endCol,
+                color: anim.color,
+                points: anim.points
+              };
+              delete state.activeAnims[sc];
+              anyFinished = true;
+
+              const pName = (state.participants[sc] || '').trim() || `참가자 ${sc + 1}`;
+              const rName = (state.results[anim.endCol] || '').trim() || `결과 ${anim.endCol + 1}`;
+              lastFinishedToast = `${pName} ➔ ${rName}`;
+            }
+          });
+
+          if (anyFinished) {
+            renderBoardSlots();
+            renderResultsSection();
+            if (lastFinishedToast) showToast(lastFinishedToast, 'success');
+          } else {
+            drawCanvas();
+          }
+
+          if (Object.keys(state.activeAnims).length > 0) {
+            state.rafId = requestAnimationFrame(tick);
+          } else {
+            state.rafId = null;
+          }
+        }
+
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function handlePlayClick(startCol) {
+        // 이미 완료된 참가자 클릭 시 경로 강조 토글
+        if (state.completedPaths[startCol]) {
+          state.highlightCol = state.highlightCol === startCol ? null : startCol;
+          drawCanvas();
+          return;
+        }
+        // 이미 애니메이션 진행 중이면 무시
+        if (state.activeAnims[startCol]) return;
+
+        const width = els.canvas.clientWidth;
+        const height = els.canvas.clientHeight;
+        if (width <= 0 || height <= 0) return;
+
+        const { endCol, points } = tracePath(startCol, width, height);
+        const totalLen = calcPathLength(points);
+        const color = PLAYER_COLORS[startCol % PLAYER_COLORS.length];
+
+        state.highlightCol = null;
+        state.activeAnims[startCol] = {
+          startCol,
+          endCol,
+          color,
+          points,
+          totalLen,
+          currentLen: 0
+        };
+
+        renderBoardSlots();
+        startAnimationLoop();
+      }
+
+      function showAllResults() {
+        stopAllAnimations();
+        const width = els.canvas.clientWidth;
+        const height = els.canvas.clientHeight;
+        if (width <= 0 || height <= 0) return;
+
+        for (let i = 0; i < state.count; i++) {
+          const { endCol, points } = tracePath(i, width, height);
+          state.completedPaths[i] = {
+            endCol,
+            color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+            points
+          };
+        }
+
+        if (state.curtainMode) {
+          state.curtainMode = false;
+          els.toggleCurtain.checked = false;
+        }
+
+        renderBoardSlots();
+        renderResultsSection();
+        els.resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      /* ============================================================
+       * 6. 실시간 결과표 & VS 팀전 대진표 & 결과 복사
+       * ============================================================ */
+      function renderResultsSection() {
+        const doneCols = Object.keys(state.completedPaths).map(Number).sort((a, b) => a - b);
+        if (doneCols.length === 0) {
+          els.resultSection.classList.add('hidden');
+          return;
+        }
+
+        els.resultSection.classList.remove('hidden');
+
+        // 현재 하단 결과에 '1팀', '2팀' 등 팀 라벨이 포함되어 있는지 자동 감지
+        const detectedTeams = new Set();
+        for (let i = 0; i < state.count; i++) {
+          const tNum = parseTeamNumber(state.results[i]);
+          if (tNum) detectedTeams.add(tNum);
+        }
+
+        const teamNumbers = Array.from(detectedTeams).sort((a, b) => a - b);
+
+        // 1) 팀 라벨이 있으면 VS 대진표 자동 표시
+        if (teamNumbers.length >= 2) {
+          els.vsBracket.classList.remove('hidden');
+          els.resultSectionTitle.textContent = `⚔️ 실시간 팀전 대진표 (${teamNumbers.length}팀 VS)`;
+          els.vsBracket.innerHTML = '';
+
+          const teamMembers = {};
+          teamNumbers.forEach(t => { teamMembers[t] = []; });
+
+          doneCols.forEach(sc => {
+            const { endCol, color } = state.completedPaths[sc];
+            const pName = (state.participants[sc] || '').trim() || `참가자 ${sc + 1}`;
+            const tNum = parseTeamNumber(state.results[endCol]);
+            if (tNum && teamMembers[tNum]) {
+              teamMembers[tNum].push({ name: pName, color });
+            }
+          });
+
+          teamNumbers.forEach((tNum, idx) => {
+            const theme = getTeamTheme(tNum);
+            const members = teamMembers[tNum];
+
+            const card = document.createElement('div');
+            card.className = 'team-card';
+            card.style.borderColor = theme.border;
+            card.style.backgroundColor = theme.bg;
+
+            const membersHtml = members.length
+              ? members.map(m => `
+                  <span class="team-member-chip" style="color:${theme.text}; border-color:${theme.border}44;">
+                    <span class="color-dot" style="background-color:${m.color};"></span>
+                    <span>${escapeHtml(m.name)}</span>
+                  </span>
+                `).join('')
+              : `<span style="font-size:0.78rem; color:${theme.text}; opacity:0.6;">대기 중...</span>`;
+
+            card.innerHTML = `
+              <div class="team-card-head" style="color:${theme.text};">
+                <span>${theme.dot} ${tNum}팀</span>
+                <span class="team-count-pill" style="background-color:${theme.pill}; color:${theme.text};">${members.length}명</span>
+              </div>
+              <div class="team-members">${membersHtml}</div>
+            `;
+            els.vsBracket.appendChild(card);
+
+            if (idx < teamNumbers.length - 1) {
+              const vs = document.createElement('div');
+              vs.className = 'vs-divider';
+              vs.innerHTML = `<div class="vs-circle">VS</div>`;
+              els.vsBracket.appendChild(vs);
+            }
+          });
+        } else {
+          els.vsBracket.classList.add('hidden');
+          els.resultSectionTitle.textContent = state.mode === 'winlose' ? '🎯 꽝 / 당첨 결과' : '🏆 실시간 매칭 결과';
+        }
+
+        // 2) 개별 참가자 -> 결과 매칭 카드
+        els.resultGrid.innerHTML = '';
+        doneCols.forEach(sc => {
+          const { endCol, color } = state.completedPaths[sc];
+          const pName = escapeHtml((state.participants[sc] || '').trim() || `참가자 ${sc + 1}`);
+          const rawRes = (state.results[endCol] || '').trim();
+          const rName = escapeHtml(rawRes || `결과 ${endCol + 1}`);
+          const isWin = rawRes === '당첨';
+
+          const card = document.createElement('div');
+          card.className = `result-card ${isWin ? 'is-win' : ''}`;
+          card.innerHTML = `
+            <div class="result-player">
+              <span class="color-dot" style="background-color:${color};"></span>
+              <span class="truncate">${pName}</span>
+            </div>
+            <span class="result-arrow">➔</span>
+            <span class="result-value">${rName}</span>
+          `;
+          els.resultGrid.appendChild(card);
+        });
+      }
+
+      let copyBtnTimer = null;
+
+      /**
+       * 현재 완료된 사다리 결과를 모드에 맞게 포맷하여 클립보드에 복사
+       * - 오프라인(file://) 및 iFrame 환경에서도 100% 작동하도록 폴백 지원
+       */
+      function copyResultsToClipboard() {
+        const doneCols = Object.keys(state.completedPaths).map(Number).sort((a, b) => a - b);
+        if (doneCols.length === 0) {
+          showToast('복사할 결과가 없습니다.', 'error');
+          return;
+        }
+
+        const detectedTeams = new Set();
+        for (let i = 0; i < state.count; i++) {
+          const tNum = parseTeamNumber(state.results[i]);
+          if (tNum) detectedTeams.add(tNum);
+        }
+        const teamNumbers = Array.from(detectedTeams).sort((a, b) => a - b);
+
+        let copyText = '';
+
+        if (teamNumbers.length >= 2) {
+          const teamMembers = {};
+          teamNumbers.forEach(t => { teamMembers[t] = []; });
+          const otherMatches = [];
+
+          doneCols.forEach(sc => {
+            const { endCol } = state.completedPaths[sc];
+            const pName = (state.participants[sc] || '').trim() || `참가자 ${sc + 1}`;
+            const rawRes = (state.results[endCol] || '').trim();
+            const tNum = parseTeamNumber(rawRes);
+            if (tNum && teamMembers[tNum]) {
+              teamMembers[tNum].push(pName);
+            } else {
+              otherMatches.push(`${pName} ➔ ${rawRes || `결과 ${endCol + 1}`}`);
+            }
+          });
+
+          const lines = ['⚔️ 사다리타기 팀전 결과'];
+          teamNumbers.forEach(tNum => {
+            const members = teamMembers[tNum];
+            const memberStr = members.length > 0 ? members.join(', ') : '대기 중';
+            lines.push(`${tNum}팀 (${members.length}명): ${memberStr}`);
+          });
+          if (otherMatches.length > 0) {
+            lines.push('');
+            otherMatches.forEach(m => lines.push(m));
+          }
+          copyText = lines.join('\n');
+        } else {
+          const allWinLose = doneCols.every(sc => {
+            const { endCol } = state.completedPaths[sc];
+            const rawRes = (state.results[endCol] || '').trim();
+            return rawRes === '당첨' || rawRes === '꽝';
+          });
+
+          if (allWinLose) {
+            const winners = [];
+            const losers = [];
+            doneCols.forEach(sc => {
+              const { endCol } = state.completedPaths[sc];
+              const pName = (state.participants[sc] || '').trim() || `참가자 ${sc + 1}`;
+              const rawRes = (state.results[endCol] || '').trim();
+              if (rawRes === '당첨') winners.push(pName);
+              else losers.push(pName);
+            });
+
+            const lines = [
+              '🎯 사다리타기 꽝/당첨 결과',
+              `🎉 당첨 (${winners.length}명): ${winners.length > 0 ? winners.join(', ') : '없음'}`,
+              `💨 꽝 (${losers.length}명): ${losers.length > 0 ? losers.join(', ') : '없음'}`
+            ];
+            copyText = lines.join('\n');
+          } else {
+            const lines = ['🏆 사다리타기 결과'];
+            doneCols.forEach(sc => {
+              const { endCol } = state.completedPaths[sc];
+              const pName = (state.participants[sc] || '').trim() || `참가자 ${sc + 1}`;
+              const rawRes = (state.results[endCol] || '').trim() || `결과 ${endCol + 1}`;
+              lines.push(`${pName} ➔ ${rawRes}`);
+            });
+            copyText = lines.join('\n');
+          }
+        }
+
+        const onCopySuccess = () => {
+          if (copyBtnTimer) clearTimeout(copyBtnTimer);
+          els.btnCopyResults.textContent = '✓ 복사됨';
+          showToast('결과가 클립보드에 복사되었습니다!', 'success');
+          copyBtnTimer = setTimeout(() => {
+            els.btnCopyResults.textContent = '📋 결과 복사';
+            copyBtnTimer = null;
+          }, 1500);
+        };
+
+        const fallbackCopy = () => {
+          try {
+            const textarea = document.createElement('textarea');
+            textarea.value = copyText;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-9999px';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            if (ok) {
+              onCopySuccess();
+            } else {
+              showToast('클립보드 복사에 실패했습니다.', 'error');
+            }
+          } catch (err) {
+            console.error('클립보드 복사 오류:', err);
+            showToast('클립보드 복사에 실패했습니다.', 'error');
+          }
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(copyText)
+            .then(onCopySuccess)
+            .catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      /* ============================================================
+       * 7. 이름 도형 보관함 (추가 / 삭제 / 드래그 앤 드롭 / 클릭 / 랜덤 채우기 / 모두 비우기)
+       * ============================================================ */
+      function renderNameBlocks() {
+        els.nameBlockCountBadge.textContent = state.nameBlocks.length;
+        els.nameBlockList.innerHTML = '';
+
+        if (state.nameBlocks.length === 0) {
+          els.nameBlockList.innerHTML = '<span class="card-hint">저장된 이름 도형이 없습니다. 위에서 이름을 추가해 보세요!</span>';
+          return;
+        }
+
+        state.nameBlocks.forEach((name, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'name-chip';
+          chip.draggable = true;
+          chip.dataset.blockName = name;
+          chip.innerHTML = `
+            <span>${escapeHtml(name)}</span>
+            <button type="button" class="name-chip-del" data-del-block="${idx}" aria-label="이름 도형 삭제">×</button>
+          `;
+
+          chip.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', name);
+            e.dataTransfer.effectAllowed = 'copy';
+            chip.classList.add('dragging');
+          });
+          chip.addEventListener('dragend', () => {
+            chip.classList.remove('dragging');
+          });
+
+          els.nameBlockList.appendChild(chip);
+        });
+      }
+
+      function addNameBlock() {
+        const name = els.inputNewNameBlock.value.trim();
+        if (!name) {
+          showToast('추가할 이름을 입력해 주세요.', 'error');
+          els.inputNewNameBlock.focus();
+          return;
+        }
+        if (state.nameBlocks.includes(name)) {
+          showToast(`'${name}' 도형이 이미 보관함에 있습니다.`, 'info');
+          els.inputNewNameBlock.select();
+          return;
+        }
+
+        state.nameBlocks.push(name);
+        els.inputNewNameBlock.value = '';
+        saveLocal();
+        renderNameBlocks();
+        showToast(`'${name}' 도형이 추가되었습니다.`, 'success');
+      }
+
+      function fillParticipantSlot(name) {
+        let targetIdx = null;
+        if (state.lastFocusedParticipantIdx !== null && state.lastFocusedParticipantIdx < state.count) {
+          targetIdx = state.lastFocusedParticipantIdx;
+          state.lastFocusedParticipantIdx = (targetIdx + 1) % state.count;
+        } else {
+          for (let i = 0; i < state.count; i++) {
+            const cur = (state.participants[i] || '').trim();
+            if (!cur || /^참가자\s*\d+$/.test(cur)) {
+              targetIdx = i;
+              break;
+            }
+          }
+          if (targetIdx === null) targetIdx = 0;
+        }
+
+        state.participants[targetIdx] = name;
+        saveLocal();
+        renderBoardSlots();
+        renderResultsSection();
+        showToast(`${targetIdx + 1}번 칸에 '${name}' 입력 완료!`, 'success');
+      }
+
+      function fillRandomFromBlocks() {
+        if (state.nameBlocks.length === 0) {
+          showToast('보관함에 저장된 이름 도형이 없습니다.', 'error');
+          return;
+        }
+        const pool = shuffle(state.nameBlocks);
+        const fillCount = Math.min(state.count, pool.length);
+        for (let i = 0; i < fillCount; i++) {
+          state.participants[i] = pool[i];
+        }
+        saveLocal();
+        renderBoardSlots();
+        renderResultsSection();
+        showToast(`보관함에서 ${fillCount}명을 랜덤으로 채웠습니다!`, 'success');
+      }
+
+      /**
+       * 이름 도형 보관함 모두 비우기 (확인 모달 거쳐 삭제, 프리셋 및 현재 보드 참가자/결과는 유지)
+       */
+      function clearAllNameBlocks() {
+        if (state.nameBlocks.length === 0) {
+          showToast('이미 이름 도형 보관함이 비어 있습니다.', 'info');
+          return;
+        }
+        const count = state.nameBlocks.length;
+        openConfirmModal(
+          `보관함의 이름 도형 ${count}개를 모두 삭제하시겠습니까?\n(저장된 프리셋은 유지됩니다)`,
+          () => {
+            state.nameBlocks = [];
+            saveLocal();
+            renderNameBlocks();
+            showToast('이름 도형 보관함을 모두 비웠습니다. (프리셋은 유지됩니다)', 'info');
+          }
+        );
+      }
+
+      /* ============================================================
+       * 7-2. 이름 프리셋 저장 / 불러오기 / 이름 변경 / 삭제
+       * ============================================================ */
+      function renderNamePresets() {
+        els.namePresetCountBadge.textContent = state.namePresets.length;
+        els.namePresetList.innerHTML = '';
+
+        if (state.namePresets.length === 0) {
+          els.namePresetList.innerHTML = '<div class="card-hint" style="text-align:center; padding:8px;">저장된 이름 프리셋이 없습니다.</div>';
+          return;
+        }
+
+        state.namePresets.forEach(np => {
+          const previewNames = (np.names || []).slice(0, 3).join(', ');
+          const suffix = (np.names || []).length > 3 ? '...' : '';
+          const item = document.createElement('div');
+          item.className = 'name-preset-item';
+
+          if (state.editingNamePresetId === np.id) {
+            item.innerHTML = `
+              <input type="text" class="preset-rename-input" data-rename-name-preset-input="${np.id}" value="${escapeHtml(np.name)}" maxlength="30" aria-label="새 이름 프리셋 이름" />
+              <div class="preset-item-actions">
+                <button type="button" class="icon-save-btn" data-save-name-preset-rename="${np.id}" aria-label="이름 저장">✓</button>
+                <button type="button" class="icon-del-btn" data-cancel-name-preset-rename="${np.id}" aria-label="이름 변경 취소">✕</button>
+              </div>
+            `;
+          } else {
+            item.innerHTML = `
+              <button type="button" class="preset-load-btn" data-load-name-preset="${np.id}">
+                <div class="preset-name">${escapeHtml(np.name)}</div>
+                <div class="preset-meta">${(np.names || []).length}개 · ${escapeHtml(previewNames)}${suffix}</div>
+              </button>
+              <div class="preset-item-actions">
+                <button type="button" class="icon-edit-btn" data-edit-name-preset="${np.id}" aria-label="이름 변경">✏️</button>
+                <button type="button" class="icon-del-btn" data-del-name-preset="${np.id}" aria-label="이름 프리셋 삭제">✕</button>
+              </div>
+            `;
+          }
+          els.namePresetList.appendChild(item);
+        });
+      }
+
+      function startRenameNamePreset(id) {
+        state.editingNamePresetId = id;
+        renderNamePresets();
+        const input = els.namePresetList.querySelector(`[data-rename-name-preset-input="${id}"]`);
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+
+      function commitRenameNamePreset(id) {
+        const input = els.namePresetList.querySelector(`[data-rename-name-preset-input="${id}"]`);
+        const nextName = input ? input.value.trim() : '';
+        if (!nextName) {
+          showToast('새 프리셋 이름을 입력해 주세요.', 'error');
+          if (input) input.focus();
+          return;
+        }
+        const target = state.namePresets.find(item => item.id === id);
+        if (!target) {
+          state.editingNamePresetId = null;
+          renderNamePresets();
+          return;
+        }
+        target.name = nextName;
+        target.updatedAt = Date.now();
+        state.editingNamePresetId = null;
+        saveLocal();
+        renderNamePresets();
+        showToast(`'${nextName}'으로 이름이 변경되었습니다.`, 'success');
+      }
+
+      function cancelRenameNamePreset() {
+        state.editingNamePresetId = null;
+        renderNamePresets();
+      }
+
+      function saveNamePreset() {
+        if (state.nameBlocks.length === 0) {
+          showToast('보관함에 저장할 이름 도형이 없습니다.', 'error');
+          return;
+        }
+        const name = els.inputNamePresetName.value.trim();
+        if (!name) {
+          showToast('이름 프리셋 이름을 입력해 주세요.', 'error');
+          els.inputNamePresetName.focus();
+          return;
+        }
+
+        const np = {
+          id: 'np_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          names: state.nameBlocks.slice(),
+          updatedAt: Date.now()
+        };
+
+        state.namePresets.unshift(np);
+        els.inputNamePresetName.value = '';
+        saveLocal();
+        renderNamePresets();
+        showToast(`'${name}' 이름 프리셋이 저장되었습니다!`, 'success');
+      }
+
+      function loadNamePreset(id) {
+        const np = state.namePresets.find(item => item.id === id);
+        if (!np) return;
+
+        state.nameBlocks = (np.names || []).slice();
+        saveLocal();
+        renderNameBlocks();
+        showToast(`'${np.name}' 이름 프리셋을 불러왔습니다!`, 'success');
+      }
+
+      /* ============================================================
+       * 8. 최종 프리셋 저장 / 불러오기 / 이름 변경 / 삭제
+       * ============================================================ */
+      function renderPresets() {
+        els.presetCountBadge.textContent = state.presets.length;
+        els.presetList.innerHTML = '';
+
+        if (state.presets.length === 0) {
+          els.presetList.innerHTML = '<div class="card-hint" style="grid-column:1/-1; text-align:center; padding:14px;">저장된 최종 프리셋이 없습니다.</div>';
+          return;
+        }
+
+        const modeLabel = { basic: '초기화', team: '팀전(VS)', winlose: '꽝/당첨' };
+        state.presets.forEach(p => {
+          const item = document.createElement('div');
+          item.className = 'preset-item';
+          const m = p.mode === 'vanilla' ? 'basic' : (p.mode || 'basic');
+
+          if (state.editingPresetId === p.id) {
+            item.innerHTML = `
+              <input type="text" class="preset-rename-input" data-rename-preset-input="${p.id}" value="${escapeHtml(p.name)}" maxlength="40" aria-label="새 최종 프리셋 이름" />
+              <div class="preset-item-actions">
+                <button type="button" class="icon-save-btn" data-save-preset-rename="${p.id}" aria-label="이름 저장">✓</button>
+                <button type="button" class="icon-del-btn" data-cancel-preset-rename="${p.id}" aria-label="이름 변경 취소">✕</button>
+              </div>
+            `;
+          } else {
+            item.innerHTML = `
+              <button type="button" class="preset-load-btn" data-load-preset="${p.id}">
+                <div class="preset-name">${escapeHtml(p.name)}</div>
+                <div class="preset-meta">${p.count}명 · ${modeLabel[m] || '초기화'}</div>
+              </button>
+              <div class="preset-item-actions">
+                <button type="button" class="icon-edit-btn" data-edit-preset="${p.id}" aria-label="이름 변경">✏️</button>
+                <button type="button" class="icon-del-btn" data-del-preset="${p.id}" aria-label="최종 프리셋 삭제">✕</button>
+              </div>
+            `;
+          }
+          els.presetList.appendChild(item);
+        });
+      }
+
+      function startRenamePreset(id) {
+        state.editingPresetId = id;
+        renderPresets();
+        const input = els.presetList.querySelector(`[data-rename-preset-input="${id}"]`);
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+
+      function commitRenamePreset(id) {
+        const input = els.presetList.querySelector(`[data-rename-preset-input="${id}"]`);
+        const nextName = input ? input.value.trim() : '';
+        if (!nextName) {
+          showToast('새 프리셋 이름을 입력해 주세요.', 'error');
+          if (input) input.focus();
+          return;
+        }
+        const target = state.presets.find(item => item.id === id);
+        if (!target) {
+          state.editingPresetId = null;
+          renderPresets();
+          return;
+        }
+        target.name = nextName;
+        target.updatedAt = Date.now();
+        state.editingPresetId = null;
+        saveLocal();
+        renderPresets();
+        showToast(`'${nextName}'으로 이름이 변경되었습니다.`, 'success');
+      }
+
+      function cancelRenamePreset() {
+        state.editingPresetId = null;
+        renderPresets();
+      }
+
+      function savePreset() {
+        const name = els.inputPresetName.value.trim();
+        if (!name) {
+          showToast('최종 프리셋 이름을 입력해 주세요.', 'error');
+          els.inputPresetName.focus();
+          return;
+        }
+
+        const preset = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          count: state.count,
+          participants: state.participants.slice(0, state.count),
+          results: state.results.slice(0, state.count),
+          mode: state.mode,
+          teamCount: state.teamCount,
+          winCount: state.winCount,
+          updatedAt: Date.now()
+        };
+
+        state.presets.unshift(preset);
+        els.inputPresetName.value = '';
+        saveLocal();
+        renderPresets();
+        showToast(`'${name}' 최종 프리셋이 저장되었습니다!`, 'success');
+      }
+
+      function loadPreset(id) {
+        const p = state.presets.find(item => item.id === id);
+        if (!p) return;
+
+        state.count = clamp(Number(p.count) || 4, MIN_PLAYERS, MAX_PLAYERS);
+        state.participants = (p.participants || []).slice();
+        state.results = (p.results || []).slice();
+        const rawMode = p.mode === 'vanilla' ? 'basic' : p.mode;
+        state.mode = ['basic', 'team', 'winlose'].includes(rawMode) ? rawMode : 'basic';
+        state.teamCount = clamp(Number(p.teamCount) || 2, 2, state.count);
+        state.winCount = clamp(Number(p.winCount) || 1, 1, Math.max(1, state.count - 1));
+        normalizeArrays();
+
+        saveLocal();
+        renderCountControls();
+        renderModePanel();
+        generateLadder(false);
+        showToast(`'${p.name}' 최종 프리셋을 불러왔습니다!`, 'success');
+      }
+
+      /* ============================================================
+       * 9. 이벤트 바인딩
+       * ============================================================ */
+      function bindEvents() {
+        // 커스텀 삭제 확인 모달 이벤트
+        els.btnConfirmNo.addEventListener('click', closeConfirmModal);
+        els.btnConfirmYes.addEventListener('click', () => {
+          const cb = pendingConfirmCallback;
+          closeConfirmModal();
+          if (cb) cb();
+        });
+        els.confirmModalBackdrop.addEventListener('click', (e) => {
+          if (e.target === els.confirmModalBackdrop) {
+            closeConfirmModal();
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !els.confirmModalBackdrop.classList.contains('hidden')) {
+            e.preventDefault();
+            closeConfirmModal();
+          }
+        });
+
+        // 인원수 조절
+        els.btnCountDec.addEventListener('click', () => setPlayerCount(state.count - 1));
+        els.btnCountInc.addEventListener('click', () => setPlayerCount(state.count + 1));
+
+        // 최종 프리셋 패널 & HTML 저장
+        els.btnTogglePreset.addEventListener('click', () => els.presetPanel.classList.toggle('hidden'));
+        els.btnClosePreset.addEventListener('click', () => els.presetPanel.classList.add('hidden'));
+        els.btnSavePreset.addEventListener('click', savePreset);
+        els.inputPresetName.addEventListener('keydown', (e) => { if (e.key === 'Enter') savePreset(); });
+        els.presetList.addEventListener('click', (e) => {
+          const saveRenameBtn = e.target.closest('[data-save-preset-rename]');
+          if (saveRenameBtn) {
+            commitRenamePreset(saveRenameBtn.dataset.savePresetRename);
+            return;
+          }
+          const cancelRenameBtn = e.target.closest('[data-cancel-preset-rename]');
+          if (cancelRenameBtn) {
+            cancelRenamePreset();
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit-preset]');
+          if (editBtn) {
+            startRenamePreset(editBtn.dataset.editPreset);
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-preset]');
+          if (delBtn) {
+            const id = delBtn.dataset.delPreset;
+            const target = state.presets.find(p => p.id === id);
+            if (!target) return;
+            openConfirmModal(`'${target.name}' 최종 프리셋을 삭제하시겠습니까?`, () => {
+              if (state.editingPresetId === id) state.editingPresetId = null;
+              state.presets = state.presets.filter(p => p.id !== id);
+              saveLocal();
+              renderPresets();
+              showToast('최종 프리셋을 삭제했습니다.', 'info');
+            });
+            return;
+          }
+          const loadBtn = e.target.closest('[data-load-preset]');
+          if (loadBtn) loadPreset(loadBtn.dataset.loadPreset);
+        });
+        els.presetList.addEventListener('keydown', (e) => {
+          const input = e.target.closest('[data-rename-preset-input]');
+          if (!input) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitRenamePreset(input.dataset.renamePresetInput);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelRenamePreset();
+          }
+        });
+        els.btnExportHtml.addEventListener('click', exportSelfContainedHtml);
+
+        // 이름 프리셋 패널
+        els.btnToggleNamePreset.addEventListener('click', () => els.namePresetPanel.classList.toggle('hidden'));
+        els.btnCloseNamePreset.addEventListener('click', () => els.namePresetPanel.classList.add('hidden'));
+        els.btnSaveNamePreset.addEventListener('click', saveNamePreset);
+        els.inputNamePresetName.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveNamePreset(); });
+        els.namePresetList.addEventListener('click', (e) => {
+          const saveRenameBtn = e.target.closest('[data-save-name-preset-rename]');
+          if (saveRenameBtn) {
+            commitRenameNamePreset(saveRenameBtn.dataset.saveNamePresetRename);
+            return;
+          }
+          const cancelRenameBtn = e.target.closest('[data-cancel-name-preset-rename]');
+          if (cancelRenameBtn) {
+            cancelRenameNamePreset();
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit-name-preset]');
+          if (editBtn) {
+            startRenameNamePreset(editBtn.dataset.editNamePreset);
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-name-preset]');
+          if (delBtn) {
+            const id = delBtn.dataset.delNamePreset;
+            const target = state.namePresets.find(np => np.id === id);
+            if (!target) return;
+            openConfirmModal(`'${target.name}' 이름 프리셋을 삭제하시겠습니까?`, () => {
+              if (state.editingNamePresetId === id) state.editingNamePresetId = null;
+              state.namePresets = state.namePresets.filter(np => np.id !== id);
+              saveLocal();
+              renderNamePresets();
+              showToast('이름 프리셋을 삭제했습니다.', 'info');
+            });
+            return;
+          }
+          const loadBtn = e.target.closest('[data-load-name-preset]');
+          if (loadBtn) loadNamePreset(loadBtn.dataset.loadNamePreset);
+        });
+        els.namePresetList.addEventListener('keydown', (e) => {
+          const input = e.target.closest('[data-rename-name-preset-input]');
+          if (!input) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitRenameNamePreset(input.dataset.renameNamePresetInput);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelRenameNamePreset();
+          }
+        });
+
+        // 이름 도형 보관함
+        els.btnAddNameBlock.addEventListener('click', addNameBlock);
+        els.inputNewNameBlock.addEventListener('keydown', (e) => { if (e.key === 'Enter') addNameBlock(); });
+        els.btnFillRandomBlocks.addEventListener('click', fillRandomFromBlocks);
+        els.btnClearNameBlocks.addEventListener('click', clearAllNameBlocks);
+        els.nameBlockList.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-del-block]');
+          if (delBtn) {
+            const idx = Number(delBtn.dataset.delBlock);
+            const targetName = state.nameBlocks[idx];
+            if (targetName === undefined) return;
+            openConfirmModal(`'${targetName}' 이름 도형을 삭제하시겠습니까?`, () => {
+              const removeIdx = state.nameBlocks[idx] === targetName ? idx : state.nameBlocks.indexOf(targetName);
+              if (removeIdx === -1) return;
+              const removed = state.nameBlocks.splice(removeIdx, 1)[0];
+              saveLocal();
+              renderNameBlocks();
+              if (removed) showToast(`'${removed}' 도형을 삭제했습니다.`, 'info');
+            });
+            return;
+          }
+          const chip = e.target.closest('[data-block-name]');
+          if (chip) fillParticipantSlot(chip.dataset.blockName);
+        });
+
+        // 통합 결과 모드 전환
+        els.btnModeBasic.addEventListener('click', () => switchMode('basic'));
+        els.btnModeTeam.addEventListener('click', () => switchMode('team'));
+        els.btnModeWinLose.addEventListener('click', () => switchMode('winlose'));
+
+        // 초기화 모드: 결과 비우기
+        els.btnClearResults.addEventListener('click', () => {
+          for (let i = 0; i < state.count; i++) state.results[i] = '';
+          saveLocal();
+          renderBoardSlots();
+          renderResultsSection();
+          showToast('결과 칸을 모두 비웠습니다.', 'info');
+        });
+
+        // 팀전 하위 컨트롤
+        const updateTeamCount = (val) => {
+          state.teamCount = clamp(Number(val) || 2, 2, state.count);
+          applyTeamResults();
+          saveLocal();
+          renderModePanel();
+          renderBoardSlots();
+          renderResultsSection();
+        };
+        els.btnTeamDec.addEventListener('click', () => updateTeamCount(state.teamCount - 1));
+        els.btnTeamInc.addEventListener('click', () => updateTeamCount(state.teamCount + 1));
+        els.inputTeamCount.addEventListener('change', (e) => updateTeamCount(e.target.value));
+        els.btnReshuffleTeam.addEventListener('click', () => {
+          applyTeamResults();
+          saveLocal();
+          renderBoardSlots();
+          renderResultsSection();
+          showToast('팀 배치를 다시 섞었습니다!', 'info');
+        });
+
+        // 꽝/당첨 하위 컨트롤
+        const updateWinCount = (val) => {
+          const maxWin = Math.max(1, state.count - 1);
+          state.winCount = clamp(Number(val) || 1, 1, maxWin);
+          applyWinLoseResults();
+          saveLocal();
+          renderModePanel();
+          renderBoardSlots();
+          renderResultsSection();
+        };
+        els.btnWinDec.addEventListener('click', () => updateWinCount(state.winCount - 1));
+        els.btnWinInc.addEventListener('click', () => updateWinCount(state.winCount + 1));
+        els.inputWinCount.addEventListener('change', (e) => updateWinCount(e.target.value));
+        els.btnReshuffleWinLose.addEventListener('click', () => {
+          applyWinLoseResults();
+          saveLocal();
+          renderBoardSlots();
+          renderResultsSection();
+          showToast('당첨/꽝 위치를 다시 섞었습니다!', 'info');
+        });
+
+        // 사다리 메인 컨트롤
+        els.btnGenerateLadder.addEventListener('click', () => generateLadder(true));
+        els.btnShowAll.addEventListener('click', showAllResults);
+        els.btnResetPaths.addEventListener('click', resetPathsOnly);
+        els.btnClearParticipants.addEventListener('click', clearParticipants);
+        els.btnCopyResults.addEventListener('click', copyResultsToClipboard);
+        els.btnHideResults.addEventListener('click', () => els.resultSection.classList.add('hidden'));
+        els.toggleCurtain.addEventListener('change', (e) => {
+          state.curtainMode = e.target.checked;
+          drawCanvas();
+        });
+
+        // 보드 입력 변경 실시간 반영
+        els.boardInner.addEventListener('input', (e) => {
+          const input = e.target.closest('input[data-slot-type]');
+          if (!input) return;
+          const idx = Number(input.dataset.idx);
+          if (input.dataset.slotType === 'participant') {
+            state.participants[idx] = input.value;
+          } else {
+            state.results[idx] = input.value;
+          }
+          saveLocal();
+          renderResultsSection();
+        });
+
+        // 참가자 칸 포커스 기억 및 드래그 앤 드롭 수신
+        els.topRow.addEventListener('focusin', (e) => {
+          const input = e.target.closest('input[data-slot-type="participant"]');
+          if (input) state.lastFocusedParticipantIdx = Number(input.dataset.idx);
+        });
+
+        els.topRow.addEventListener('dragover', (e) => {
+          const input = e.target.closest('input[data-slot-type="participant"]');
+          if (!input) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          input.classList.add('drop-target');
+        });
+
+        els.topRow.addEventListener('dragleave', (e) => {
+          const input = e.target.closest('input[data-slot-type="participant"]');
+          if (input) input.classList.remove('drop-target');
+        });
+
+        els.topRow.addEventListener('drop', (e) => {
+          const input = e.target.closest('input[data-slot-type="participant"]');
+          if (!input) return;
+          e.preventDefault();
+          input.classList.remove('drop-target');
+
+          const dropped = e.dataTransfer.getData('text/plain').trim();
+          if (!dropped) return;
+
+          const idx = Number(input.dataset.idx);
+          state.participants[idx] = dropped;
+          saveLocal();
+          renderBoardSlots();
+          renderResultsSection();
+          showToast(`${idx + 1}번 칸에 '${dropped}' 배치 완료!`, 'success');
+        });
+
+        // 출발 버튼 클릭
+        els.topRow.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-start-col]');
+          if (!btn) return;
+          handlePlayClick(Number(btn.dataset.startCol));
+        });
+
+        // 반응형 캔버스 크기 감지 (ResizeObserver + window.resize)
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => syncCanvasSizeAndDraw());
+          ro.observe(els.canvas);
+        }
+        window.addEventListener('resize', syncCanvasSizeAndDraw);
+      }
+
+      /* ============================================================
+       * 10. 초기화 (DOMContentLoaded + rAF 안전망)
+       * ============================================================ */
+      function init() {
+        loadInitialState();
+        renderCountControls();
+        renderModePanel();
+        renderNameBlocks();
+        renderNamePresets();
+        renderPresets();
+        bindEvents();
+        generateLadder(false);
+
+        // 첫 페인트 직후 레이아웃 너비가 확정되었을 때 캔버스 재정렬 보장
+        requestAnimationFrame(() => syncCanvasSizeAndDraw());
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+
+</body>
+</html>
